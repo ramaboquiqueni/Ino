@@ -1,0 +1,58 @@
+# -------------------------------
+# 🔒 Bloquer certains User-Agent (bots connus)
+# -------------------------------
+SetEnvIf User-Agent "HTTrack" bad_bot
+SetEnvIf User-Agent "wget" bad_bot
+SetEnvIf User-Agent "curl" bad_bot
+SetEnvIf User-Agent "Scrapy" bad_bot
+
+# Autoriser Android WebView
+SetEnvIf User-Agent "Android" allow_webview
+
+Order Allow,Deny
+Allow from all
+Deny from env=bad_bot
+
+# -------------------------------
+# 🛡️ Headers de sécurité HTTP
+# -------------------------------
+<IfModule mod_headers.c>
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "no-referrer-when-downgrade"
+    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+</IfModule>
+
+# -------------------------------
+# 🚫 Empêcher accès direct aux .php sauf WebView ou domaine autorisé
+# -------------------------------
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Autoriser Android WebView
+    RewriteCond %{ENV:allow_webview} !^1$
+
+    # Requête directe pour un .php
+    RewriteCond %{THE_REQUEST} \.php [NC]
+    RewriteCond %{HTTP_REFERER} !^https://demo\.mexeo\.re [NC]
+    RewriteCond %{HTTP_REFERER} !^https://www\.demo\.mexeo\.re [NC]
+    RewriteRule ^.*$ - [F,L]
+</IfModule>
+
+# -------------------------------
+# 💾 Cache fichiers statiques
+# -------------------------------
+<FilesMatch "\.(js|css|png|jpg|jpeg|gif|svg)$">
+    Header set Cache-Control "public, max-age=86400"
+</FilesMatch>
+
+# Cache léger pour index.php (optionnel)
+<FilesMatch "index\.php">
+    Header set Cache-Control "private, max-age=60, must-revalidate"
+</FilesMatch>
+
+# -------------------------------
+# 💬 Page personnalisée d’erreur 403
+# -------------------------------
+ErrorDocument 403 /caisse_enregistreuse/403.html
